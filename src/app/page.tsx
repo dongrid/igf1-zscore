@@ -241,7 +241,6 @@ export default function Home() {
 
             {/* Extra measurements */}
             {extraMeasurements.map((em, idx) => {
-              const isNew = focusNewId.current === em.id;
               return (
                 <div key={em.id} className="flex flex-col gap-2 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex items-center justify-between">
@@ -295,7 +294,7 @@ export default function Home() {
                         onChange={(e) => updateExtra(em.id, "measureDate", e.target.value)}
                         className={inputSmCls}
                         ref={(el) => {
-                          if (isNew && el) {
+                          if (el && focusNewId.current === em.id) {
                             el.focus();
                             focusNewId.current = null;
                           }
