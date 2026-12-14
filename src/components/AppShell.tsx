@@ -1,65 +1,69 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Sun, Moon } from "lucide-react";
+
+// PES 共通（ped-endo-app-template と全アプリで同じ内容）
+
+const widths = {
+  "2xl": "max-w-2xl",
+  "3xl": "max-w-3xl",
+  "4xl": "max-w-4xl",
+  "5xl": "max-w-5xl",
+  "6xl": "max-w-6xl",
+  "7xl": "max-w-7xl",
+} as const;
 
 interface AppShellProps {
   title: string;
-  subtitle?: string;
   children: React.ReactNode;
-  maxWidth?: "2xl" | "3xl" | "4xl" | "5xl" | "6xl" | "7xl";
+  /** 出典など。免責の1行の上に出る */
+  footer?: React.ReactNode;
+  /** タイトルの右に置く小さな操作（男女の切り替えなど） */
+  headerExtra?: React.ReactNode;
+  maxWidth?: keyof typeof widths;
+}
+
+function toggleTheme() {
+  const next = !document.documentElement.classList.contains("dark");
+  document.documentElement.classList.toggle("dark", next);
+  localStorage.setItem("theme", next ? "dark" : "light");
 }
 
 export default function AppShell({
   title,
-  subtitle,
   children,
+  footer,
+  headerExtra,
   maxWidth = "4xl",
 }: AppShellProps) {
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
-  }, []);
-
-  const toggleTheme = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("theme", next ? "dark" : "light");
-  };
-
+  const w = widths[maxWidth];
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-6 py-4 flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
-            {title}
-          </h1>
-          {subtitle && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
-          )}
+      <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className={`${w} mx-auto flex h-14 w-full items-center gap-3 px-4 sm:px-6`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.svg" alt="" width={20} height={20} className="shrink-0" />
+          <h1 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h1>
+          {headerExtra}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="ml-auto rounded-md p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            aria-label="テーマ切り替え"
+          >
+            <Moon size={18} className="dark:hidden" />
+            <Sun size={18} className="hidden dark:block" />
+          </button>
         </div>
-        <button
-          onClick={toggleTheme}
-          className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-          aria-label="テーマ切り替え"
-        >
-          {dark ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
       </header>
 
-      <main className={`flex-1 max-w-${maxWidth} mx-auto w-full px-3 sm:px-6 py-6 sm:py-8 overflow-x-hidden`}>
-        {children}
-      </main>
+      <main className={`${w} mx-auto w-full flex-1 px-4 py-6 sm:px-6`}>{children}</main>
 
-      <footer className="px-6 py-6 text-center text-xs text-slate-400 dark:text-slate-600 space-y-1.5">
-        <p>本ツールは診療支援目的です。最終判断は必ず医師が行ってください。</p>
-        <p className="leading-relaxed">
-          出典：日本小児内分泌学会・日本成長学会合同標準値委員会「日本人の体格の評価に関する基本的な考え方」
-          日本成長学会雑誌 17(2):84-99, 2011 ／体格指数計算ファイル（縦断・横断解析用）v1.1「IGF-I reference」
+      <footer className={`${w} mx-auto w-full px-4 pb-8 pt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400 sm:px-6`}>
+        {footer && <div className="mb-3 space-y-1">{footer}</div>}
+        <p className="text-slate-400 dark:text-slate-500">
+          本ツールは診療支援目的です。最終判断は必ず医師が行ってください。
         </p>
-        <p>LMS 法（Box-Cox 変換）に基づく SDS 計算。年齢は満年齢（整数）で参照（0〜77歳）。</p>
       </footer>
     </div>
   );

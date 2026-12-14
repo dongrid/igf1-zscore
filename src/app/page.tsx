@@ -17,11 +17,11 @@ interface ExtraMeasurement {
 }
 
 function sdsColor(sds: number): string {
-  if (sds <= -2.0) return "text-red-600 dark:text-red-400";
+  if (sds <= -2.0) return "text-amber-800 dark:text-amber-300";
   if (sds <= -1.0) return "text-amber-500 dark:text-amber-400";
-  if (sds <= 1.0) return "text-emerald-600 dark:text-emerald-400";
+  if (sds <= 1.0) return "text-slate-900 dark:text-white";
   if (sds <= 2.0) return "text-amber-500 dark:text-amber-400";
-  return "text-red-600 dark:text-red-400";
+  return "text-amber-800 dark:text-amber-300";
 }
 
 function sdsInterpret(sds: number): string {
@@ -33,10 +33,10 @@ function sdsInterpret(sds: number): string {
 }
 
 const inputCls =
-  "w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
+  "field";
 
 const inputSmCls =
-  "w-full rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500";
+  "field h-8 px-2 text-xs";
 
 function parsePositive(s: string): number | null {
   if (s === "") return null;
@@ -153,24 +153,20 @@ export default function Home() {
   }
 
   return (
-    <AppShell title="IGF-I SDS計算" subtitle="0〜77 歳 · 日本人 · 血中IGF-I濃度 · LMS法" maxWidth="6xl">
+    <AppShell title="IGF-I SDS計算" footer={<p>0〜77 歳 · 日本人 · 血中IGF-I濃度 · LMS法</p>} maxWidth="6xl">
       <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-6">
         {/* Left: inputs */}
         <div className="flex flex-col gap-4">
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 sm:p-5 shadow-sm">
+          <div className="card">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-3">性別 / 年齢 / 測定値</p>
 
             {/* Sex toggle */}
-            <div className="flex gap-2 mb-3">
+            <div className="seg mb-3">
               {(["M", "F"] as const).map((s) => (
                 <button
                   key={s}
                   onClick={() => setSex(s)}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    sex === s
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
-                  }`}
+                  aria-pressed={sex === s}
                 >
                   {s === "M" ? "男児 / 男性" : "女児 / 女性"}
                 </button>
@@ -178,16 +174,12 @@ export default function Home() {
             </div>
 
             {/* Age mode toggle */}
-            <div className="flex gap-2 mb-3">
+            <div className="seg mb-3">
               {(["simple", "exact"] as const).map((mode) => (
                 <button
                   key={mode}
                   onClick={() => setAgeMode(mode)}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    ageMode === mode
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
-                  }`}
+                  aria-pressed={ageMode === mode}
                 >
                   {mode === "simple" ? "年齢で入力" : "生年月日から計算"}
                 </button>
@@ -207,11 +199,11 @@ export default function Home() {
             ) : (
               <div className="flex flex-col gap-2">
                 <div>
-                  <label className="text-xs text-slate-400 dark:text-slate-500 mb-1 block">生年月日</label>
+                  <label className="label">生年月日</label>
                   <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} className={inputCls} />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 dark:text-slate-500 mb-1 block">採血日</label>
+                  <label className="label">採血日</label>
                   <input type="date" value={measureDate} onChange={(e) => setMeasureDate(e.target.value)} className={inputCls} />
                 </div>
               </div>
@@ -220,7 +212,7 @@ export default function Home() {
             {ageDecimal === null && ageMode === "exact" && (
               <p className="mt-2 text-xs text-amber-500">生年月日を入力してください</p>
             )}
-            {ageOutOfRange && <p className="mt-2 text-xs text-red-500 font-medium">対象年齢範囲外です（0〜77 歳のみ）</p>}
+            {ageOutOfRange && <p className="mt-2 text-xs text-amber-700 font-medium">対象年齢範囲外です（0〜77 歳のみ）</p>}
             {ageDecimal !== null && !ageOutOfRange && ageMode === "exact" && (
               <p className="mt-2 text-xs text-slate-400 dark:text-slate-500 text-right">
                 満 {Math.floor(ageDecimal)} 歳（{ageDecimal.toFixed(2)} 歳）で参照
@@ -235,7 +227,7 @@ export default function Home() {
                   <span className="text-xs font-medium text-slate-600 dark:text-slate-300">測定値 1</span>
                 </div>
               )}
-              <label className="text-xs text-slate-400 dark:text-slate-500 mb-1 block">血中 IGF-I (ng/mL)</label>
+              <label className="label">血中 IGF-I (ng/mL)</label>
               <input
                 type="number"
                 value={igf1Input}
@@ -251,7 +243,7 @@ export default function Home() {
             {extraMeasurements.map((em, idx) => {
               const isNew = focusNewId.current === em.id;
               return (
-                <div key={em.id} className="flex flex-col gap-2 mt-4 pt-4 border-t border-slate-100 dark:border-slate-700">
+                <div key={em.id} className="flex flex-col gap-2 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span
@@ -274,7 +266,7 @@ export default function Home() {
                         onClick={() => updateExtra(em.id, "ageInputMode", mode)}
                         className={`text-xs px-2 py-0.5 rounded transition-colors ${
                           em.ageInputMode === mode
-                            ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 font-medium"
+                            ? "bg-accent-soft text-accent font-medium"
                             : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
                         }`}
                       >
@@ -296,7 +288,7 @@ export default function Home() {
                     </select>
                   ) : (
                     <div>
-                      <label className="text-xs text-slate-400 dark:text-slate-500 mb-1 block">採血日</label>
+                      <label className="label">採血日</label>
                       <input
                         type="date"
                         value={em.measureDate}
@@ -318,7 +310,7 @@ export default function Home() {
                     </div>
                   )}
                   <div>
-                    <label className="text-xs text-slate-400 dark:text-slate-500 mb-1 block">IGF-I (ng/mL)</label>
+                    <label className="label">IGF-I (ng/mL)</label>
                     <input
                       type="number"
                       value={em.igf1}
@@ -336,7 +328,7 @@ export default function Home() {
             <button
               onClick={addExtra}
               disabled={extraMeasurements.length >= 6}
-              className="mt-4 w-full py-2 rounded-lg text-xs font-medium text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="mt-4 w-full py-2 rounded-lg text-xs font-medium text-accent border border-accent hover:bg-accent-soft disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               + 測定値を追加（経時変化）
             </button>
@@ -345,16 +337,16 @@ export default function Home() {
 
         {/* Right: chart + result */}
         <div className="flex flex-col gap-4">
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 sm:p-5 shadow-sm">
-            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3">血中IGF-I 標準曲線</p>
+          <div className="card">
+            <p className="card-title mb-3">血中IGF-I 標準曲線</p>
 
             {/* SDS display */}
             {displayResult.sds !== null && (
               <div
                 className={`mb-3 rounded-xl px-4 py-3 flex items-center justify-between ${
                   Math.abs(displayResult.sds) >= 2.0
-                    ? "bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800"
-                    : "bg-slate-50 dark:bg-slate-900"
+                    ? "bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30"
+                    : "bg-slate-50 dark:bg-slate-950"
                 }`}
               >
                 <div>
@@ -395,7 +387,7 @@ export default function Home() {
               selectedLabel={selectedPointLabel}
             />
 
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700">
+            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
               <p className="text-xs text-slate-400 dark:text-slate-500">
                 年齢は満年齢（整数、切り捨て）でL,M,S値を参照します。年齢・性別により基準値が大きく異なるため、思春期前後の判定には注意してください。
               </p>

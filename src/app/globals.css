@@ -1,2 +1,144 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* ===== PES 共通（ped-endo-app-template と全アプリで同じ内容。直すときは全部そろえる） =====
+   色の約束：
+   - accent（トマトの赤）は「選んでいるもの・押せるもの」だけに使う
+   - 判定のバッジに赤は使わない。正常・ふつうは badge（灰）、範囲外・注意は badge-warn（黄）
+*/
+
+:root {
+  --accent: #c2412f;
+  --accent-fill: #c2412f;
+  --accent-hover: #a83727;
+  --accent-soft: #fbefec;
+  --accent-ring: rgb(194 65 47 / 0.18);
+}
+
+.dark {
+  --accent: #f08a76;
+  --accent-fill: #b23b2a;
+  --accent-hover: #c4473a;
+  --accent-soft: rgb(240 138 118 / 0.12);
+  --accent-ring: rgb(240 138 118 / 0.25);
+}
+
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ring: var(--accent-ring);
+  --font-sans: var(--font-geist-sans), "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+}
+
+@layer components {
+  /* 枠 */
+  .card {
+    @apply rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900;
+  }
+  .card-title {
+    @apply text-sm font-semibold text-slate-900 dark:text-slate-100;
+  }
+
+  /* 入力 */
+  .label {
+    @apply mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400;
+  }
+  .field {
+    @apply h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm tabular-nums text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-accent focus:ring-3 focus:ring-accent-ring dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-600;
+  }
+  .unit {
+    @apply text-sm text-slate-500 dark:text-slate-400;
+  }
+
+  /* 二択・三択の切り替え：<div class="seg"><button aria-pressed="true">…</button>…</div> */
+  .seg {
+    @apply grid auto-cols-fr grid-flow-col gap-0.5 rounded-md border border-slate-300 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800;
+  }
+  .seg > button {
+    @apply min-h-9 rounded px-3 py-1 text-sm leading-tight font-medium text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-300 dark:hover:text-white;
+  }
+  .seg > button[aria-pressed="true"] {
+    @apply bg-accent-fill font-semibold text-white hover:text-white;
+  }
+
+  /* 選択肢が多いとき（折り返す）：<div class="chips"><button aria-pressed="true">…</button>…</div> */
+  .chips {
+    @apply flex flex-wrap gap-1.5;
+  }
+  .chips > button {
+    @apply h-8 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-white;
+  }
+  .chips > button[aria-pressed="true"] {
+    @apply border-accent-fill bg-accent-fill font-semibold text-white hover:text-white;
+  }
+
+  /* ボタン */
+  .btn {
+    @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800;
+  }
+  .btn-primary {
+    @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-accent-fill px-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-40;
+  }
+  .link {
+    @apply text-accent underline decoration-1 underline-offset-2 hover:decoration-2;
+  }
+  .text-btn {
+    @apply text-sm font-medium text-accent hover:underline hover:underline-offset-2;
+  }
+
+  /* 結果の数字 */
+  .num-lg {
+    @apply text-3xl font-semibold tracking-tight tabular-nums text-slate-900 dark:text-white;
+  }
+  .num-md {
+    @apply text-xl font-semibold tabular-nums text-slate-900 dark:text-white;
+  }
+
+  /* 判定のバッジ（赤は使わない） */
+  .badge {
+    @apply inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300;
+  }
+  .badge-warn {
+    @apply inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold whitespace-nowrap bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300;
+  }
+  .badge-accent {
+    @apply inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold whitespace-nowrap bg-accent-soft text-accent;
+  }
+
+  /* 補足・注意の囲み */
+  .note {
+    @apply rounded-md bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-400;
+  }
+  .note-warn {
+    @apply rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200;
+  }
+
+  /* 表 */
+  .tbl {
+    @apply w-full text-sm tabular-nums;
+  }
+  .tbl th {
+    @apply border-b border-slate-200 px-3 py-2 text-xs font-medium whitespace-nowrap text-slate-500 dark:border-slate-800 dark:text-slate-400;
+  }
+  .tbl td {
+    @apply border-b border-slate-100 px-3 py-2 dark:border-slate-800;
+  }
+  .tbl tr:last-child td {
+    @apply border-b-0;
+  }
+}
+/* ===== PES 共通ここまで ===== */

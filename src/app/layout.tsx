@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="min-h-full bg-slate-50 dark:bg-slate-900 font-[family-name:var(--font-geist-sans)]">
+      <body className="min-h-full font-sans">
         {children}
       </body>
     </html>
