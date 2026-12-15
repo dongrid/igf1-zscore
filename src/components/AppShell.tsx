@@ -61,7 +61,7 @@ export default function AppShell({
 
       <footer className={`${w} mx-auto w-full px-4 pb-8 pt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400 sm:px-6`}>
         {footer && <div className="mb-3 space-y-1">{footer}</div>}
-        <p className="text-slate-400 dark:text-slate-500">
+        <p className="text-slate-400 [word-break:keep-all] dark:text-slate-500">
           本ツールは診療支援目的です。最終判断は必ず医師が行ってください。
         </p>
       </footer>
