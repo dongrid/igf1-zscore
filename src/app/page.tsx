@@ -5,6 +5,7 @@ import AppShell from "@/components/AppShell";
 import Igf1Chart from "@/components/Igf1Chart";
 import type { ChartPoint } from "@/components/Igf1Chart";
 import { getLMS, calcSDS, normalCDF, AGE_MAX, type Sex } from "@/lib/igf1";
+import { SOGROYA_INTERVALS, SOGROYA_DOSE, type SogroyaDisease } from "@/lib/sogroya";
 
 const EXTRA_COLORS = ["#f97316", "#a855f7", "#14b8a6", "#ec4899", "#84cc16", "#ef4444"];
 
@@ -44,6 +45,10 @@ function parsePositive(s: string): number | null {
   return !isNaN(n) && n > 0 ? n : null;
 }
 
+function fmtSds(x: number): string {
+  return `${x >= 0 ? "+" : ""}${x.toFixed(2)}`;
+}
+
 let idCounter = 0;
 function newId() {
   return String(++idCounter);
@@ -60,6 +65,8 @@ export default function Home() {
   const [igf1Input, setIgf1Input] = useState<string>("");
   const [extraMeasurements, setExtraMeasurements] = useState<ExtraMeasurement[]>([]);
   const [selectedPointLabel, setSelectedPointLabel] = useState<string>("1");
+  const [sogroyaOn, setSogroyaOn] = useState(false);
+  const [sogroyaDisease, setSogroyaDisease] = useState<SogroyaDisease>("GHD");
 
   const ageDecimal = useMemo((): number | null => {
     if (ageMode === "exact") {
@@ -76,11 +83,11 @@ export default function Home() {
   const mainResult = useMemo(() => {
     const igf1 = parsePositive(igf1Input);
     if (igf1 === null || ageDecimal === null || ageOutOfRange)
-      return { igf1, sds: null, percentile: null, M: null, S: null, L: null };
+      return { igf1, age: ageDecimal, sds: null, percentile: null, M: null, S: null, L: null };
     const { L, M, S } = getLMS(sex, ageDecimal);
     const sds = calcSDS(igf1, L, M, S);
     const percentile = normalCDF(sds) * 100;
-    return { igf1, sds, percentile, M, S, L };
+    return { igf1, age: ageDecimal, sds, percentile, M, S, L };
   }, [igf1Input, ageDecimal, ageOutOfRange, sex]);
 
   function extraAge(em: ExtraMeasurement, bd: string): number {
@@ -119,7 +126,7 @@ export default function Home() {
     const { L, M, S } = getLMS(sex, age);
     const sds = igf1 !== null ? calcSDS(igf1, L, M, S) : null;
     const percentile = sds !== null ? normalCDF(sds) * 100 : null;
-    return { igf1, sds, percentile, M, S, L };
+    return { igf1, age, sds, percentile, M, S, L };
   }, [selectedPointLabel, extraMeasurements, birthDate, sex]);
 
   const displayResult = selectedPointData ?? mainResult;
@@ -332,6 +339,27 @@ export default function Home() {
               + 測定値を追加（経時変化）
             </button>
           </div>
+
+          <div className="card">
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={sogroyaOn}
+                onChange={(e) => setSogroyaOn(e.target.checked)}
+                className="h-4 w-4 accent-accent-fill"
+              />
+              ソグルーヤ補充中
+            </label>
+            {sogroyaOn && (
+              <div className="seg mt-3">
+                {(["GHD", "SGA", "Noonan"] as const).map((d) => (
+                  <button key={d} onClick={() => setSogroyaDisease(d)} aria-pressed={sogroyaDisease === d}>
+                    {d}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right: chart + result */}
@@ -392,6 +420,80 @@ export default function Home() {
               </p>
             </div>
           </div>
+
+          {sogroyaOn && (
+            <div className="card">
+              <p className="card-title mb-1">IGF-I平均値の推定（ソグルーヤ・{sogroyaDisease}）</p>
+              {displayResult.sds === null || displayResult.igf1 === null ? (
+                <p className="text-xs text-slate-400 dark:text-slate-500">IGF-I を入力すると投与後の時間ごとの換算値を表示します</p>
+              ) : (
+                <>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                    {extraMeasurements.length > 0 ? `測定値 ${selectedPointLabel}：` : "実測 "}
+                    {displayResult.igf1} ng/mL、SDS {fmtSds(displayResult.sds)}
+                  </p>
+                  {displayResult.age !== null && displayResult.age > 18 && (
+                    <p className="note-warn mb-2">表は小児のデータです（18歳以下）</p>
+                  )}
+                  <div className="overflow-x-auto">
+                    <table className="tbl">
+                      <thead>
+                        <tr>
+                          <th className="text-left">投与後</th>
+                          {sogroyaDisease === "GHD" && <th className="text-right">濃度で換算 → SDS</th>}
+                          <th className="text-right">SDSで換算（90%予測区間）</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {SOGROYA_INTERVALS.map((iv) => {
+                          const adj = iv.sds[sogroyaDisease];
+                          if (adj === null || iv.ratio === null) {
+                            return (
+                              <tr key={iv.label} className="bg-slate-50 dark:bg-slate-800/40">
+                                <td className="whitespace-nowrap">{iv.label}</td>
+                                <td colSpan={sogroyaDisease === "GHD" ? 2 : 1} className="text-right text-slate-500 dark:text-slate-400">
+                                  補正なし（実測のまま）
+                                </td>
+                              </tr>
+                            );
+                          }
+                          const conv = displayResult.igf1! * iv.ratio;
+                          const convSds =
+                            displayResult.L !== null && displayResult.M !== null && displayResult.S !== null
+                              ? calcSDS(conv, displayResult.L, displayResult.M, displayResult.S)
+                              : null;
+                          const addSds = displayResult.sds! + adj.add;
+                          return (
+                            <tr key={iv.label}>
+                              <td className="whitespace-nowrap">{iv.label}</td>
+                              {sogroyaDisease === "GHD" && (
+                                <td className="text-right whitespace-nowrap">
+                                  <span className="text-slate-500 dark:text-slate-400 text-xs mr-2">
+                                    ×{iv.ratio} = {conv.toFixed(0)} ng/mL
+                                  </span>
+                                  {convSds !== null && <span className={`font-semibold ${sdsColor(convSds)}`}>{fmtSds(convSds)}</span>}
+                                </td>
+                              )}
+                              <td className="text-right whitespace-nowrap">
+                                <span className={`font-semibold ${sdsColor(addSds)}`}>{fmtSds(addSds)}</span>
+                                <span className="text-slate-500 dark:text-slate-400 text-xs ml-1">（±{adj.pi.toFixed(1)}）</span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+              <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">
+                {sogroyaDisease === "GHD"
+                  ? "Kildemoes 2023 Table 2（REAL 3・REAL 4、思春期前の小児GHD、0.16 mg/kg/週）。"
+                  : `ノボ ノルディスク「ソグルーヤ IGF-1 SDS 補正計算ツール」（${SOGROYA_DOSE[sogroyaDisease]}）。濃度の係数はありません。`}
+                定常状態（2回目の投与以降）の値です。49〜72時間・145〜168時間は誤差が大きく、境目の判断は投与4日後（97〜120時間）の再検で。規制当局に承認された臨床ツールではありません。
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </AppShell>
